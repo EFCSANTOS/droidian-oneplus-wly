@@ -1,0 +1,27 @@
+From: Droidian OnePlus 10 Pro port
+Subject: [PATCH] binder: drop stale mmget_still_valid() check
+
+mmget_still_valid() was removed from the kernel (core dumping no longer
+needs it), but the OnePlusOSS source dump still calls it in
+binder_update_page_range(), so the file does not compile. Drop the check
+the same way upstream and pronze's LineageOS kernel did.
+
+---
+ drivers/android/binder_alloc.c | 5 -----
+ 1 file changed, 5 deletions(-)
+
+diff --git a/drivers/android/binder_alloc.c b/drivers/android/binder_alloc.c
+--- a/drivers/android/binder_alloc.c
++++ b/drivers/android/binder_alloc.c
+@@ -213,11 +213,6 @@
+ 
+ 	if (mm) {
+ 		mmap_write_lock(mm);
+-		if (!mmget_still_valid(mm)) {
+-			if (allocate == 0)
+-				goto free_range;
+-			goto err_no_vma;
+-		}
+ 		vma = alloc->vma;
+ 	}
+ 
