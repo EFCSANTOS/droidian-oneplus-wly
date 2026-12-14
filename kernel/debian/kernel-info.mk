@@ -20,6 +20,8 @@ DEVICE_FULL_NAME = OnePlus 10 Pro 5G
 DEVICE_HAS_INIT_BOOT = 0
 
 KERNEL_CONFIG_USE_FRAGMENTS = 1
+# Extra fragments under droidian/, merged after droidian/wly.config.
+KERNEL_CONFIG_EXTRA_FRAGMENTS = docker.config
 KERNEL_CONFIG_USE_DIFFCONFIG = 0
 KERNEL_DEFCONFIG = gki_defconfig
 

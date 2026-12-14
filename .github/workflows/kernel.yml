@@ -30,6 +30,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     container: quay.io/droidian/build-essential:current-amd64
+    defaults:
+      run:
+        # bash -eo pipefail, so `| tee` cannot hide a failing command
+        shell: bash
 
     steps:
       - name: Checkout
@@ -38,14 +42,15 @@ jobs:
       - name: Prepare kernel tree
         run: |
           git config --global --add safe.directory '*'
-          ./kernel/prepare-tree.sh ${{ matrix.base }} build/kernel
+          ./kernel/prepare-tree.sh ${{ matrix.base }} build/${{ matrix.base }} | tee prepare.log
+          grep '^KERNEL_DIR=' prepare.log | tail -n1 >> "$GITHUB_ENV"
 
       - name: Install build dependencies
-        working-directory: build/kernel
+        working-directory: ${{ env.KERNEL_DIR }}
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            linux-packaging-snippets devscripts equivs fakeroot
+            linux-packaging-snippets devscripts equivs fakeroot curl ca-certificates
           rm -f debian/control
           debian/rules debian/control
           mk-build-deps --remove --install \
@@ -54,22 +59,43 @@ jobs:
           rm -f linux-android-*-build-deps_*
 
       - name: Build packages
-        working-directory: build/kernel
+        working-directory: ${{ env.KERNEL_DIR }}
         run: |
           export PATH="/opt/android/prebuilts/python/2.7.5/bin:$PATH"
           debuild --no-lintian -b -d --no-sign --jobs="$(nproc)" -aarm64
 
+      - name: Check Docker kernel requirements
+        if: ${{ !cancelled() }}
+        env:
+          # moby/moby contrib/check-config.sh, pinned by tag and checksum
+          CHECK_CONFIG_URL: https://raw.githubusercontent.com/moby/moby/docker-v29.10.2/contrib/check-config.sh
+          CHECK_CONFIG_SHA256: 07dd6666c6f1edb3c8f6e534aeb0926683967e4dca358c4e7df53582713f7f4d
+        run: |
+          config="$KERNEL_DIR/out/KERNEL_OBJ/.config"
+          if [ ! -f "$config" ]; then echo "No .config produced, skipping"; exit 0; fi
+          mkdir -p out
+          curl -fsSL -o /tmp/check-config.sh "$CHECK_CONFIG_URL"
+          echo "$CHECK_CONFIG_SHA256  /tmp/check-config.sh" | sha256sum -c -
+          # Report only: a missing option must not hide the kernel build result.
+          NO_COLOR=1 sh /tmp/check-config.sh "$config" 2>&1 | sed 's/\x1b\[[0-9;]*m//g' > out/docker-check-config.txt || true
+          echo "### Docker kernel check (${{ matrix.base }})" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -E 'missing' out/docker-check-config.txt >> "$GITHUB_STEP_SUMMARY" || echo "no missing options" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
       - name: Collect artifacts
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p out
-          cp build/*.deb out/
-          obj=build/kernel/out/KERNEL_OBJ
+          cp "$(dirname "$KERNEL_DIR")"/*.deb out/ 2>/dev/null || echo "no .deb packages (build failed?)"
+          obj="$KERNEL_DIR/out/KERNEL_OBJ"
           for f in boot.img vbmeta.img .config Module.symvers; do
             if [ -e "$obj/$f" ]; then cp "$obj/$f" "out/$(echo "$f" | sed 's/^\./kernel./')"; fi
           done
           ls -lah out
 
       - name: Upload artifacts
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: kernel-oneplus-wly-${{ matrix.base }}

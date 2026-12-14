@@ -1,7 +1,9 @@
 # Porting plan
 
 The goal is Droidian (Phosh) on the OnePlus 10 Pro 5G (NE2213) with a working display, touch,
-Wi-Fi, modem and audio, built reproducibly in CI and installable by other owners.
+Wi-Fi, modem and audio, built reproducibly in CI and installable by other owners. A further goal
+is that the phone can run **Docker** natively, as a small arm64 server (see
+[Docker support](#docker-support)).
 
 ## Base choice
 
@@ -71,6 +73,9 @@ three, do not proceed.
 ### Phase 1: Kernel package (CI only) ← **in progress**
 
 - [x] Repo, packaging overlay (`kernel/debian`, `kernel/droidian`), pinned source, CI workflow.
+- [x] Recreate the upstream build layout: both kernels symlink oplus drivers into a sibling
+      modules repo (`SIDE_REPOS` / `KERNEL_PATH` in `kernel/sources/*.env`).
+- [x] Docker kernel fragment + `check-config.sh` report in CI (see [Docker support](#docker-support)).
 - [ ] First green CI build of `linux-bootimage-*-oneplus-wly` (boot.img with Halium initramfs).
 - [ ] **ABI check:** stock vendor modules are built with `CONFIG_MODVERSIONS`. Any Droidian config
       option that changes a struct layout (SysV IPC, namespaces, VT…) changes symbol CRCs and makes
@@ -117,6 +122,27 @@ symbol CRCs match the stock vendor modules (or an explicit list of rebuilt modul
 - [ ] Ask about submission to [droidian-devices](https://github.com/droidian-devices) /
       [devices.droidian.org](https://devices.droidian.org) once the port is usable.
 
+## Docker support
+
+Goal: `apt install docker.io` (or Docker's own repo) works on the phone, with the default
+`overlay2` storage driver, bridge networking with NAT, and `--memory` / `--cpus` / `--pids-limit`
+limits, running arm64 images natively. This is not proot emulation.
+
+| Step | Phase | Done when |
+|---|---|---|
+| Kernel options in [`kernel/droidian/docker.config`](../kernel/droidian/docker.config), merged after `wly.config` | 1 | ✅ fragment added |
+| CI runs Docker's `check-config.sh` on every built `.config` (artifact `docker-check-config.txt`, job summary) | 1 | no "missing" in the *Generally Necessary* section for either base |
+| ABI: for `oos13`, Docker options pass `tools/check-modversions.sh`. For `lineage24`, rebuild the vendor modules with the same config if needed. | 1 | stock/rebuilt modules load |
+| Runtime: `docker run --rm hello-world`, a bridge-networked service reachable from the LAN, `docker run --memory 256m` enforced | 3 | all three pass on the phone |
+| Coexistence with Halium's LXC Android container: firewall backend (`iptables-nft` vs `-legacy`), cgroup layout (v1/hybrid, which Waydroid also needs) | 3 | Android container, Docker and NetworkManager all running after reboot |
+| Server mode: suspend inhibited (wakelock / `systemd-inhibit`), containers restart after reboot | 4 | 24 h uptime test with a container under load |
+
+Notes:
+- Only arm64 images run. `qemu-user-static` + binfmt can run amd64 images slowly, as an option.
+- Images and volumes live on the `userdata` LVM volume. Plan the rootfs size so `/var/lib/docker` has room.
+- `CONFIG_BLK_DEV_THROTTLING` stays off (inherited from the marble config). Docker only needs it for
+  `--device-read-bps`-style limits.
+
 ## Known risks
 
 | Risk | Impact | Mitigation |
@@ -127,6 +153,8 @@ symbol CRCs match the stock vendor modules (or an explicit list of rebuilt modul
 | `CONFIG_VT` / console with GKI | Black screen, no Phosh VT | `console=tty0` cmdline, `CONFIG_VT=y` checked for ABI impact |
 | Qualcomm thermal / perf daemons | Cores offline, throttling | Copy marble's `droidian-perf` approach |
 | Camera (oplus HALs) | Likely unsupported | Out of scope until everything else works |
+| Docker options change vendor ABI | Vendor modules fail to load | Separate `docker.config` fragment that can be turned off; CRC check; rebuild modules (lineage24) |
+| Docker vs Android container firewall rules | Broken networking in one of them | Pick one iptables backend; test both together (Docker step 5) |
 | No physical NE2213 in CI | Every boot test is manual | Clear boot-report template for testers |
 
 ## Reference repos
