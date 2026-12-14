@@ -28,8 +28,9 @@ OxygenOS 12.1 at launch → 13 (`NE2213_11.C.19`) → 13.1 → 14 → 15 → 16 
 | DTB | in `vendor_boot` (`BOARD_INCLUDE_DTB_IN_BOOTIMG`, merged qcom DTBs) | pronze |
 | DTBO | separate `dtbo` partition | `TARGET_NEEDS_DTBOIMAGE` |
 | `init_boot` | none | pronze `BoardConfig.mk` |
-| Stock vendor cmdline | **TODO** | `unpack_bootimg` on stock `vendor_boot` |
-| Stock OS version / patch level | **TODO** | `unpack_bootimg` on stock `boot` |
+| LineageOS 24 `boot` header | v4, OS `17.0.0`, patch `2026-12`, empty cmdline | header of pronze `signed-lineage-24.0-2026-12-09` `boot.img` |
+| LineageOS 24 `vendor_boot` header | v4, page 4096, cmdline `nosoftlockup bootconfig` (`androidboot.*` via bootconfig) | same release, `vendor_boot.img` |
+| OxygenOS 13.1 boot/vendor_boot | **TODO** | `unpack_bootimg` on stock images |
 
 ## Partitions
 

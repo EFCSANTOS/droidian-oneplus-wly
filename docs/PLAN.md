@@ -30,7 +30,7 @@ the 10 Pro is understood.
 
 | Option | Firmware | Vendor | Kernel source (`kernel/sources/`) | Status |
 |---|---|---|---|---|
-| **B: LineageOS 24 (pronze)** | OxygenOS `16.0.3.530` (current, no downgrade) | LineageOS 24 `wly` | `lineage24`: `pronze/android_kernel_oneplus_sm8450` (5.10.276) | **Primary.** No brick risk. pronze maintains the kernel, modules and vendor as one set, so we can rebuild every module ourselves. Risk: Halium API 33 userspace on a much newer vendor (HAL versions). |
+| **B: LineageOS 24 (pronze)** | OxygenOS `16.0.3.530` (current, no downgrade) | LineageOS 24 `wly` (Android 17) | `lineage24`: `pronze/android_kernel_oneplus_sm8450` (5.10.276) | **Primary.** No brick risk. pronze maintains the kernel, modules and vendor as one set, so we can rebuild every module ourselves. Risk: Halium API 33 userspace on an Android 17 vendor (HAL versions). |
 | A′: OxygenOS 13.1 vendor on OOS16 firmware | current (no downgrade) | stock OOS 13.1 (`super` only) | `oos13`: `OnePlusOSS/…sm8450` @ `sm8450_t_13.1.0_10pro` (5.10.136) | Experimental fallback. Matches Droidian's API exactly, but old vendor on new firmware may break modem, Wi-Fi or DSP. |
 | A: full downgrade to OxygenOS 13.1 | 13.1 | stock | `oos13` | **Blocked** by the ARB gate below. |
 
@@ -76,7 +76,9 @@ three, do not proceed.
 - [x] Recreate the upstream build layout: both kernels symlink oplus drivers into a sibling
       modules repo (`SIDE_REPOS` / `KERNEL_PATH` in `kernel/sources/*.env`).
 - [x] Docker kernel fragment + `check-config.sh` report in CI (see [Docker support](#docker-support)).
-- [ ] First green CI build of `linux-bootimage-*-oneplus-wly` (boot.img with Halium initramfs).
+- [x] First green CI build of `linux-bootimage-*-oneplus-wly` for `lineage24`: header v4 `boot.img`
+      with the Halium initramfs, and Docker's *Generally Necessary* checks all pass.
+- [ ] Green `oos13` build (include fix in `kernel/patches/oos13/`).
 - [ ] **ABI check:** stock vendor modules are built with `CONFIG_MODVERSIONS`. Any Droidian config
       option that changes a struct layout (SysV IPC, namespaces, VT…) changes symbol CRCs and makes
       vendor modules fail to load. Run `tools/check-modversions.sh` against the stock modules from

@@ -37,8 +37,8 @@ KERNEL_BOOTIMAGE_INITRAMFS_OFFSET =
 KERNEL_BOOTIMAGE_SECONDIMAGE_OFFSET =
 KERNEL_BOOTIMAGE_TAGS_OFFSET =
 KERNEL_BOOTIMAGE_DTB_OFFSET =
-# TODO(phase 0): copy os_version / os_patch_level from the stock boot.img
-# (unpack_bootimg). The patch level must not be older than the stock one.
+# Set per base by prepare-tree.sh from kernel/sources/<base>.env. They must
+# match the vendor's boot.img (the patch level must not be older).
 KERNEL_BOOTIMAGE_OS_VERSION = 13.0.0
 # KERNEL_BOOTIMAGE_PATCH_LEVEL = YYYY-MM
 KERNEL_BOOTIMAGE_VERSION = 4

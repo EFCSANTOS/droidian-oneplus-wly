@@ -1,0 +1,23 @@
+From: Droidian OnePlus 10 Pro port
+Subject: [PATCH] thermal: sysfs: include <linux/mm.h> for kvzalloc/kvfree
+
+thermal_sysfs.c calls kvzalloc() and kvfree() but only gets their
+declarations indirectly. With the Droidian config the indirect include
+is gone and clang fails with -Wimplicit-function-declaration. Upstream
+Linux includes <linux/mm.h> here as well.
+
+---
+ drivers/thermal/thermal_sysfs.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/thermal/thermal_sysfs.c b/drivers/thermal/thermal_sysfs.c
+--- a/drivers/thermal/thermal_sysfs.c
++++ b/drivers/thermal/thermal_sysfs.c
+@@ -16,6 +16,7 @@
+ #include <linux/device.h>
+ #include <linux/err.h>
+ #include <linux/slab.h>
++#include <linux/mm.h>
+ #include <linux/string.h>
+ #include <linux/jiffies.h>
+ #include <trace/hooks/thermal.h>

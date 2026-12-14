@@ -51,6 +51,17 @@ done
 kernel_dir="$workspace/$KERNEL_PATH"
 fetch_pinned "$kernel_dir" "$KERNEL_REPO" "$KERNEL_COMMIT"
 
+# Port-specific fixes for this source: kernel/patches/<source>/*.patch, in order.
+# Reset tracked files first so a reused workspace is patched exactly once.
+git -C "$kernel_dir" reset -q --hard
+if [ -d "$here/patches/$source_name" ]; then
+    for patch in "$here/patches/$source_name"/*.patch; do
+        [ -e "$patch" ] || continue
+        echo "Applying $(basename "$patch")"
+        git -C "$kernel_dir" apply --whitespace=nowarn "$patch"
+    done
+fi
+
 # Report symlinks that still dangle in the parts Kconfig reads.
 dangling="$(cd "$kernel_dir" && find kernel drivers include -xtype l 2>/dev/null || true)"
 if [ -n "$dangling" ]; then
@@ -73,6 +84,9 @@ done
 
 # Boot image OS version for this base.
 sed -i "s/^KERNEL_BOOTIMAGE_OS_VERSION = .*/KERNEL_BOOTIMAGE_OS_VERSION = $KERNEL_OS_VERSION/" "$kernel_dir/debian/kernel-info.mk"
+if [ -n "${KERNEL_PATCH_LEVEL:-}" ]; then
+    sed -i "s/^# KERNEL_BOOTIMAGE_PATCH_LEVEL = .*/KERNEL_BOOTIMAGE_PATCH_LEVEL = $KERNEL_PATCH_LEVEL/" "$kernel_dir/debian/kernel-info.mk"
+fi
 echo "$source_name" > "$kernel_dir/droidian/BASE"
 
 # Kernel scripts call `python`; point it at the Android prebuilt Python 2.7
