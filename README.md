@@ -17,7 +17,7 @@ libhybris/Halium) to the **OnePlus 10 Pro 5G**, starting with the European model
 | SoC | Qualcomm Snapdragon 8 Gen 1 (SM8450, `waipio` / `taro`) |
 | Kernel | Android GKI 5.10 (`android12-5.10` KMI) |
 | Boot | A/B, boot image header v4, `vendor_boot`, `dtbo`, dynamic partitions (`super`) |
-| Droidian base | Android 13 vendor, API level 33 (see [plan](docs/PLAN.md#base-choice)) |
+| Droidian base | under evaluation, see [plan](docs/PLAN.md#base-choice) |
 
 More hardware and partition details are in [docs/DEVICE.md](docs/DEVICE.md).
 
@@ -25,7 +25,7 @@ More hardware and partition details are in [docs/DEVICE.md](docs/DEVICE.md).
 
 ```text
 kernel/                 Droidian packaging overlaid on the OnePlus kernel source
-  source.env            pinned upstream kernel repo + commit
+  sources/*.env         pinned upstream kernel sources (oos13, lineage24)
   debian/               linux-android-oneplus-wly package (kernel-info.mk, rules, …)
   droidian/             kernel config fragments
   prepare-tree.sh       clones the pinned kernel and applies this overlay
@@ -35,9 +35,10 @@ docs/                   plan, device facts, flashing notes
 .github/workflows/      CI: kernel package build
 ```
 
-The kernel is not forked into this repo. CI clones the upstream source at the commit pinned in
-[kernel/source.env](kernel/source.env) and overlays `kernel/debian` and `kernel/droidian`. To change
-the kernel base, change that file.
+The kernel is not forked into this repo. CI clones each upstream source at the commit pinned in
+[kernel/sources/](kernel/sources/) and overlays `kernel/debian` and `kernel/droidian`. Two bases are
+built until the plan settles on one: `oos13` (OnePlus OxygenOS 13.1 kernel) and `lineage24` (pronze's
+LineageOS 24 kernel).
 
 ## Building the kernel
 
@@ -48,10 +49,11 @@ produces `linux-image-*`, `linux-bootimage-*` and `linux-headers-*` `.deb` packa
 Local build (Linux x86_64 with Docker):
 
 ```sh
-./kernel/prepare-tree.sh build/kernel          # clone pinned source + overlay
+./kernel/prepare-tree.sh lineage24 build/kernel   # clone pinned source + overlay
 docker run --rm -v "$PWD/build:/buildd" -w /buildd/kernel \
   quay.io/droidian/build-essential:current-amd64 bash -c '
-    apt-get update && rm -f debian/control && debian/rules debian/control &&
+    apt-get update && apt-get install -y linux-packaging-snippets devscripts equivs &&
+    rm -f debian/control && debian/rules debian/control &&
     mk-build-deps --remove --install --tool "apt-get -y --no-install-recommends" debian/control &&
     RELENG_HOST_ARCH=arm64 releng-build-package'
 ```

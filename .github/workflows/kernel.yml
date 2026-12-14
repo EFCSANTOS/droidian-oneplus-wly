@@ -21,7 +21,12 @@ concurrency:
 
 jobs:
   build:
-    name: linux-android-oneplus-wly
+    name: kernel (${{ matrix.base }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # kernel/sources/<base>.env, see docs/PLAN.md "Base choice"
+        base: [oos13, lineage24]
     runs-on: ubuntu-latest
     timeout-minutes: 300
     container: quay.io/droidian/build-essential:current-amd64
@@ -33,7 +38,7 @@ jobs:
       - name: Prepare kernel tree
         run: |
           git config --global --add safe.directory '*'
-          ./kernel/prepare-tree.sh build/kernel
+          ./kernel/prepare-tree.sh ${{ matrix.base }} build/kernel
 
       - name: Install build dependencies
         working-directory: build/kernel
@@ -67,7 +72,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-oneplus-wly
+          name: kernel-oneplus-wly-${{ matrix.base }}
           path: out/*
           if-no-files-found: error
           retention-days: 14

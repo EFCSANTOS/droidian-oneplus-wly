@@ -6,8 +6,9 @@
 
 ## Before you start
 
-1. **Anti-rollback check.** Do not downgrade if you are on OxygenOS 16 and cannot confirm that your
-   build has no anti-rollback fuse. See [PLAN.md](PLAN.md#anti-rollback-gate-must-pass-before-phase-2).
+1. **Anti-rollback.** Never flash firmware (bootloader chain) images older than what your phone runs,
+   and never sideload an OxygenOS 13/14/15 full OTA or rollback package on OxygenOS 16. See
+   [PLAN.md](PLAN.md#what-can-brick-the-phone-and-what-cannot).
 2. Back up everything, including the `persist` and `modemst*` (EFS/IMEI) partitions, using a
    tool you trust. A lost EFS means a lost IMEI.
 3. Install a current `platform-tools` (adb/fastboot).
@@ -15,7 +16,7 @@
 ## Expected procedure (Phase 2)
 
 ```sh
-# 1. Stock OxygenOS 13.1 for your model, bootloader unlocked
+# 1. On OxygenOS 16.0.3.530: unlock (wipes), then install pronze's LineageOS 24
 fastboot flashing unlock
 
 # 2. Our kernel (keep stock vendor_boot and dtbo for now)
@@ -27,4 +28,4 @@ fastboot flash userdata userdata.img
 fastboot reboot
 ```
 
-If it does not boot, reflash the stock `boot.img` for the same build to recover.
+If it does not boot, reflash the LineageOS `boot.img` for the same build to recover.

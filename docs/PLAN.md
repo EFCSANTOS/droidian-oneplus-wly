@@ -8,45 +8,65 @@ Wi-Fi, modem and audio, built reproducibly in CI and installable by other owners
 Droidian runs Android's vendor partition through Halium. Its newest supported Android base is
 **API 33 (Android 13)**. Its rootfs and image recipes accept API levels 28–33.
 
-| Option | Vendor | Kernel source | Verdict |
-|---|---|---|---|
-| **A: OxygenOS 13.1 stock vendor** | stock NE2213 `11.C.xx` | `OnePlusOSS/android_kernel_oneplus_sm8450`, branch `oneplus/sm8450_t_13.1.0_10pro` (5.10.136) | **Chosen.** Matches Droidian's newest supported API. Kernel source and vendor modules come from the same OnePlus release. |
-| B: LineageOS 24 (pronze) vendor | Lineage `wly` | `pronze/android_kernel_oneplus_sm8450` (5.10.276) | Fallback. The vendor is far newer than API 33, and Halium compatibility with it is unproven. It requires the OxygenOS 16 firmware. |
-| C: OxygenOS 16 stock vendor | stock | `oneplus/sm8450_b_16.0_oneplus_10_pro` | Same API-gap problem as B. |
+### What can brick the phone, and what cannot
 
-pronze's trees stay useful under option A as a reference for device-specific kernel fixes,
-the module list, partition sizes and DT handling.
+Anti-rollback (ARB) is a fuse check in the **bootloader chain** (`xbl`, `xbl_config`, `abl`, `tz`,
+`hyp`, `devcfg`, `aop` and the other firmware images). In 2026, OnePlus enabled it on some
+ColorOS/OxygenOS 16 builds (`16.0.3.500`+). Flashing older firmware images on a fused device
+hard-bricks it. Public reports name the OnePlus 13/13T/15 and Ace 5. **None confirm or rule out the
+10 Pro.** The NE2213 got OxygenOS 16 in 2026 (EU `16.0.3.520` and later), so a phone updated in
+mid-2026 is on a possibly fused build.
 
-### ⚠️ Anti-rollback gate (must pass before Phase 2)
+Droidian itself never needs older firmware. It flashes `boot`, optionally `vendor_boot`/`dtbo`,
+an empty `vbmeta`, and `userdata`, all on an unlocked bootloader. AVB rollback-index errors are
+not fatal on an unlocked bootloader. **Rule for this project: never flash firmware (bootloader
+chain) images older than what is on the phone.** Downgrading the whole OS through a full
+OxygenOS 13 OTA or rollback package does flash those images, so it is off the table until ARB on
+the 10 Pro is understood.
 
-Option A means downgrading the phone from OxygenOS 14/15/16 to 13. In 2026, OnePlus added fuse-based
-anti-rollback (ARB) to some ColorOS/OxygenOS 16 builds. On affected devices, flashing older firmware
-**hard-bricks** the phone. Public reports name the OnePlus 13/13T/15 and Ace 5, and **none confirm
-whether the 10 Pro is affected**.
+### Options
 
-Before downgrading any phone:
+| Option | Firmware | Vendor | Kernel source (`kernel/sources/`) | Status |
+|---|---|---|---|---|
+| **B: LineageOS 24 (pronze)** | OxygenOS `16.0.3.530` (current, no downgrade) | LineageOS 24 `wly` | `lineage24`: `pronze/android_kernel_oneplus_sm8450` (5.10.276) | **Primary.** No brick risk. pronze maintains the kernel, modules and vendor as one set, so we can rebuild every module ourselves. Risk: Halium API 33 userspace on a much newer vendor (HAL versions). |
+| A′: OxygenOS 13.1 vendor on OOS16 firmware | current (no downgrade) | stock OOS 13.1 (`super` only) | `oos13`: `OnePlusOSS/…sm8450` @ `sm8450_t_13.1.0_10pro` (5.10.136) | Experimental fallback. Matches Droidian's API exactly, but old vendor on new firmware may break modem, Wi-Fi or DSP. |
+| A: full downgrade to OxygenOS 13.1 | 13.1 | stock | `oos13` | **Blocked** by the ARB gate below. |
 
-1. Record the exact current build. If it is OxygenOS 16, assume ARB **may** be active.
-2. Read the anti-rollback index from the bootloader if possible. Also check the XDA 10 Pro forum for
-   reports of successful downgrades from the same build.
-3. If any doubt remains, do **not** downgrade. Use option B instead, which needs no downgrade, and
-   accept the API-gap risk.
+CI builds both kernel sources, so the decision does not block kernel work.
 
-This gate is recorded in [FLASHING.md](FLASHING.md), and CI never touches a device.
+### Validating option B (first device work)
+
+1. Update to OxygenOS `16.0.3.530`, unlock, and install pronze's LineageOS 24 by the
+   [wly install guide](https://pronze.github.io/lineage_wiki/devices/wly/install/). This gives a
+   known-good baseline.
+2. From Lineage, record the HAL inventory: `lshal` / `service list` / `dumpsys -l`. List which
+   graphics composer, radio, audio, power and sensors HALs the vendor provides, and whether each
+   is HIDL or AIDL.
+3. Compare that list with what Droidian's API 33 stack uses: libhybris hwcomposer (composer HIDL
+   2.x), ofono-binder (radio HIDL 1.x or AIDL), pulseaudio-modules-droid (audio HIDL), and the
+   gbinder-based sensor/power bridges. Any HAL that exists only as a newer AIDL interface is a gap.
+
+### ⚠️ ARB gate (only for option A)
+
+Before **any** firmware downgrade: identify the exact build, find a documented 10 Pro downgrade from
+that same build that did not brick, and preferably read the fuse/rollback state. Without all
+three, do not proceed.
 
 ## Phases
 
 ### Phase 0: Facts and stock images (no flashing)
 
-- [ ] Get the NE2213 OxygenOS 13.1 full OTA (`payload.bin`) and extract `boot`, `vendor_boot`,
-      `dtbo`, `vbmeta*`, `vendor`, `vendor_dlkm` and `odm` with `payload-dumper`.
+- [ ] Record the phone's exact build: Settings → About device → Version, or
+      `adb shell getprop ro.build.display.id`.
+- [ ] Download pronze's LineageOS 24 release images (`boot`, `vendor_boot`, `dtbo`, `vbmeta`, ROM
+      zip). Extract `vendor` / `vendor_dlkm` from the zip's `payload.bin` with `payload-dumper`.
+      Do the same with the OxygenOS 13.1 full OTA for option A′.
 - [ ] Run `unpack_bootimg` on stock `boot` and `vendor_boot`. Record the header version, cmdline,
       OS version/patch level and vendor ramdisk fragments in [DEVICE.md](DEVICE.md).
 - [ ] Collect the stock vendor modules (`vendor_boot` ramdisk + `vendor_dlkm/lib/modules`) and their
       `modules.load` lists. These are the inputs to `tools/check-modversions.sh`.
 - [ ] Check whether `/proc/config.gz` from stock (or `extract-ikconfig` on stock `boot`) matches
       `gki_defconfig + vendor/waipio_GKI.config`. Note the oplus-specific deltas.
-- [ ] Resolve the anti-rollback gate above.
 
 ### Phase 1: Kernel package (CI only) ← **in progress**
 
@@ -68,8 +88,8 @@ symbol CRCs match the stock vendor modules (or an explicit list of rebuilt modul
 
 ### Phase 2: First boot (needs a device)
 
-- [ ] Flash stock OxygenOS 13.1 (gate passed). Unlock the bootloader and confirm fastboot and
-      fastbootd work.
+- [ ] Baseline: OxygenOS `16.0.3.530` + LineageOS 24 (option B, steps above). Unlock the
+      bootloader and confirm fastboot and fastbootd work.
 - [ ] Flash our `boot.img` to the current slot, with a disabled `vbmeta` if required. Keep stock
       `vendor_boot`/`dtbo`.
 - [ ] Goal: reach the Halium initramfs and get **RNDIS/telnet** over USB (`192.168.2.15`), or
@@ -77,6 +97,8 @@ symbol CRCs match the stock vendor modules (or an explicit list of rebuilt modul
 - [ ] Tune `halium-hooks` so the vendor modules needed for display/touch (`msm_drm`, touch driver,
       `gpi`, `spi-msm-geni`) load from `/vendor/lib/modules` (or `vendor_dlkm`).
 - [ ] Install the generic Droidian API 33 rootfs (`userdata` LVM image) and reach SSH over USB.
+      Droidian brings its own Halium system image. Only LineageOS's `vendor`/`odm` (in `super`) are
+      used, so they must stay installed.
 
 ### Phase 3: Adaptation package
 
@@ -99,7 +121,8 @@ symbol CRCs match the stock vendor modules (or an explicit list of rebuilt modul
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| ARB on newer firmware | Bricked device on downgrade | Phase 0 gate, option B fallback |
+| ARB on OxygenOS 16 | Bricked device on firmware downgrade | Never flash older bootloader-chain images; option B needs none |
+| Halium API 33 vs newer vendor | HALs missing or wrong version | HAL inventory first (option B validation), option A′ fallback |
 | Vendor module CRC mismatch | No display/touch/Wi-Fi | ABI check in Phase 1, rebuild modules |
 | `CONFIG_VT` / console with GKI | Black screen, no Phosh VT | `console=tty0` cmdline, `CONFIG_VT=y` checked for ABI impact |
 | Qualcomm thermal / perf daemons | Cores offline, throttling | Copy marble's `droidian-perf` approach |
