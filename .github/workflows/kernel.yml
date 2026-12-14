@@ -39,6 +39,8 @@ jobs:
         working-directory: build/kernel
         run: |
           apt-get update
+          apt-get install -y --no-install-recommends \
+            linux-packaging-snippets devscripts equivs fakeroot
           rm -f debian/control
           debian/rules debian/control
           mk-build-deps --remove --install \
