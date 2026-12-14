@@ -1,0 +1,51 @@
+# Device facts
+
+Each fact lists its source. Items marked **TODO** must be read from stock images in Phase 0.
+
+## Identity
+
+| Field | Value | Source |
+|---|---|---|
+| Codename | `wly` | pronze LineageOS tree |
+| OTA assert ids | `OP516EL1`, `OP516FL1` | `TARGET_OTA_ASSERT_DEVICE`, pronze `BoardConfig.mk` |
+| Platform | `taro` (board), `waipio` (kernel configs) | pronze `sm8450-common` |
+| `ro.product.vendor.manufacturer` | **TODO** (expected `OnePlus`) | stock `getprop` |
+| `ro.product.vendor.model` | **TODO** (expected `NE2213`) | stock `getprop` |
+| fastboot `product` | **TODO** | `fastboot getvar product` |
+
+## Boot
+
+| Field | Value | Source |
+|---|---|---|
+| Boot header | v4 | `BOARD_BOOT_HEADER_VERSION`, pronze `sm8450-common` |
+| Page size | 4096 | `build.config.msm.waipio` |
+| Ramdisk compression | lz4 | `BOARD_RAMDISK_USE_LZ4` |
+| DTB | in `vendor_boot` (`BOARD_INCLUDE_DTB_IN_BOOTIMG`, merged qcom DTBs) | pronze |
+| DTBO | separate `dtbo` partition | `TARGET_NEEDS_DTBOIMAGE` |
+| `init_boot` | none | pronze `BoardConfig.mk` |
+| Stock vendor cmdline | **TODO** | `unpack_bootimg` on stock `vendor_boot` |
+| Stock OS version / patch level | **TODO** | `unpack_bootimg` on stock `boot` |
+
+## Partitions
+
+| Partition | Size (bytes) | Source |
+|---|---|---|
+| `boot_a/b` | 201326592 | pronze |
+| `vendor_boot_a/b` | 201326592 | pronze |
+| `dtbo_a/b` | 25165824 | pronze |
+| `recovery_a/b` | 104857600 | pronze |
+| `super` | 11274289152 | pronze |
+
+A/B partitions: boot, dtbo, recovery, system, system_ext, system_dlkm, vendor, vendor_dlkm,
+vendor_boot, odm, product, vbmeta, vbmeta_system, vbmeta_vendor. A metadata partition is present.
+
+## Kernel
+
+| Field | Value |
+|---|---|
+| Upstream | `OnePlusOSS/android_kernel_oneplus_sm8450` @ `oneplus/sm8450_t_13.1.0_10pro` |
+| Pinned commit | `9b698ccca5064de6cf7b362ff70bdc99442d2fc6` (5.10.136) |
+| Defconfig | `gki_defconfig` + `vendor/waipio_GKI.config` |
+| Stock relevant options | `CONFIG_MODVERSIONS=y`, `CONFIG_LTO_CLANG_FULL=y`, `# CONFIG_VT is not set`, `# CONFIG_FHANDLE is not set` |
+| Toolchain | clang `r416183b` (Android 12/13 GKI). Droidian package `clang-android-12.0-r416183b` |
+| Modules / DT | `OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8450` (same branch name) |

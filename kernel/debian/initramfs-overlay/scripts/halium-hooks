@@ -1,0 +1,47 @@
+#!/bin/sh
+# Halium initramfs hooks for the OnePlus 10 Pro (wly).
+#
+# GKI: most drivers (display, touch, UFS helpers, Wi-Fi) are vendor modules
+# shipped in vendor_boot (first stage) and vendor_dlkm / vendor (second stage).
+# Android's init normally loads the second-stage set. Under Halium we load it
+# from the initramfs, in the vendor's own modules.load order, so display and
+# touch are up before Phosh starts.
+
+halium_hook_load_extra_kernel_modules() {
+    module_dir=""
+    for candidate in /vendor_dlkm/lib/modules /vendor/lib/modules; do
+        if [ -f "$candidate/modules.dep" ]; then
+            module_dir="$candidate"
+            break
+        fi
+    done
+
+    if [ -z "$module_dir" ]; then
+        tell_kmsg "wly: no vendor modules directory found, skipping"
+        return
+    fi
+
+    module_root="/lib/modules/$(uname -r)"
+    old_module_root="$(readlink "$module_root")"
+
+    rm -rf "$module_root"
+    ln -s "$module_dir" "$module_root"
+
+    echo -n /vendor/firmware > /sys/module/firmware_class/parameters/path
+
+    if [ -f "$module_dir/modules.load" ]; then
+        tell_kmsg "wly: loading vendor modules from $module_dir/modules.load"
+        while read -r module; do
+            [ -n "$module" ] || continue
+            name="$(basename "$module" .ko)"
+            modprobe "$name" || tell_kmsg "wly: WARNING: failed to load $name"
+        done < "$module_dir/modules.load"
+    else
+        tell_kmsg "wly: $module_dir has no modules.load"
+    fi
+
+    rm -f "$module_root"
+    if [ -n "$old_module_root" ]; then
+        ln -s "$old_module_root" "$module_root"
+    fi
+}

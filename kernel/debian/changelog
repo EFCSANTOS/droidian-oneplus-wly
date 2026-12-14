@@ -1,0 +1,6 @@
+linux-android-oneplus-wly (0.0.1) trixie; urgency=medium
+
+  * Initial Droidian packaging for the OnePlus 10 Pro 5G (wly), based on
+    the OnePlusOSS OxygenOS 13.1 kernel (5.10.136).
+
+ -- Ezequiel Santos <efcsantos@users.noreply.github.com>  Mon, 14 Dec 2026 12:00:00 +0000

@@ -1,0 +1,22 @@
+Source: adaptation-oneplus-wly
+Section: metapackages
+Priority: optional
+Maintainer: Ezequiel Santos <efcsantos@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Vcs-Browser: https://github.com/EFCSANTOS/droidian-oneplus-wly
+
+Package: adaptation-oneplus-wly
+Architecture: arm64
+Depends: ${misc:Depends},
+         adaptation-hybris-api33-phone,
+         adaptation-oneplus-wly-configs,
+         linux-bootimage-oneplus-wly
+Description: Droidian adaptation for the OnePlus 10 Pro 5G (wly)
+ Metapackage pulling in the kernel and device configuration.
+
+Package: adaptation-oneplus-wly-configs
+Architecture: all
+Depends: ${misc:Depends}
+Description: Droidian device configuration for the OnePlus 10 Pro 5G (wly)
+ udev rules, ofono, phosh and hardware tweaks for the OnePlus 10 Pro.

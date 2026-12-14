@@ -1,0 +1,6 @@
+/build/
+/out/
+*.deb
+*.img
+*.zip
+payload.bin
