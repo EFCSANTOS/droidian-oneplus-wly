@@ -78,7 +78,11 @@ three, do not proceed.
 - [x] Docker kernel fragment + `check-config.sh` report in CI (see [Docker support](#docker-support)).
 - [x] First green CI build of `linux-bootimage-*-oneplus-wly` for `lineage24`: header v4 `boot.img`
       with the Halium initramfs, and Docker's *Generally Necessary* checks all pass.
-- [ ] Green `oos13` build (include fix in `kernel/patches/oos13/`).
+- [x] Green `oos13` build (two source fixes in `kernel/patches/oos13/`). Both bases pass Docker's
+      *Generally Necessary* checks.
+- [ ] Produce `Module.symvers`. `BUILD_SKIP_MODULES = 1` skips modpost, so CI has no symbol CRCs
+      yet. Next step: build the in-tree modules (`BUILD_SKIP_MODULES = 0`), which the ABI check
+      needs and which `lineage24` needs anyway to ship rebuilt modules.
 - [ ] **ABI check:** stock vendor modules are built with `CONFIG_MODVERSIONS`. Any Droidian config
       option that changes a struct layout (SysV IPC, namespaces, VT…) changes symbol CRCs and makes
       vendor modules fail to load. Run `tools/check-modversions.sh` against the stock modules from
